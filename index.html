@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growth Tracker 2026</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui;background:#f5f7f5;margin:0;color:#222}
+.app{max-width:700px;margin:auto;padding:18px}
+h1{text-align:center}
+.card{background:white;border-radius:16px;padding:15px;margin:10px 0;box-shadow:0 2px 8px #ddd}
+button{border:0;border-radius:12px;padding:10px;background:#1D9E75;color:white}
+.item{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #eee}
+.done{text-decoration:line-through;opacity:.5}
+.progress{height:8px;background:#ddd;border-radius:10px;overflow:hidden}
+.bar{height:100%;background:#1D9E75}
+textarea{width:100%;padding:10px;border-radius:12px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>🌱 Growth Tracker</h1>
+
+<div class="card">
+<div id="stats"></div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+</div>
+
+<div class="tabs">
+<button onclick="tab='habit';render()">Thói quen</button>
+<button onclick="tab='course';render()">Khóa học</button>
+<button onclick="tab='note';render()">Nhật ký</button>
+</div>
+
+<div id="content"></div>
+</div>
+
+<script>
+const KEY="growth_tracker_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||'{}');
+let tab="habit";
+
+const habits=[
+"Dậy trước 8h sáng",
+"1h không sử dụng điện thoại sau khi thức dậy",
+"Tập thể dục 10 phút",
+"Thiền 10 phút mỗi ngày",
+"Nói lời biết ơn",
+"Đọc 10 trang sách mỗi ngày",
+"Listening 20 tracks",
+"Học 2 cấu trúc đục lỗ",
+"Shadowing 1h",
+"Luyện nói với ChatGPT 1h",
+"Ăn đủ 2 bữa cơm 1 ngày",
+"Bấm huyệt",
+"Skincare đầy đủ các bước",
+"Ngủ trước 11h"
+];
+
+const courses=[
+["english1","Hoàn thành Listening Get Ready for IELTS",50],
+["english2","Hoàn thành Listening for IELTS",70],
+["ba","Học BA",3],
+["jira","Học Jira",5],
+["testing","Học Testing",12],
+["sql","Học khóa tester SQL",16]
+];
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function checked(id){
+return data[id];
+}
+
+function toggle(id){
+data[id]=!data[id];
+save();render();
+}
+
+function render(){
+let c=document.getElementById("content");
+let done=Object.values(data).filter(Boolean).length;
+document.getElementById("stats").innerHTML="Đã hoàn thành: "+done;
+document.getElementById("bar").style.width=Math.min(done/30*100,100)+"%";
+
+if(tab=="habit"){
+c.innerHTML="<div class='card'><h3>13 thói quen</h3>"+
+habits.map((x,i)=>`
+<div class='item ${checked("h"+i)?"done":""}' onclick="toggle('h${i}')">
+<input type="checkbox" ${checked("h${i}")?"checked":""}>
+${x}</div>`).join("")+"</div>";
+}
+
+if(tab=="course"){
+let html="<div class='card'><h3>Lộ trình khóa học</h3>";
+courses.forEach((x,i)=>{
+let prev=i?courses[i-1][0]:null;
+let lock=prev && !data[prev+"_done"];
+html+=`
+<div class='item ${lock?'done':''}' onclick="${lock?'':'toggle(\"'+x[0]+'_done\")'}">
+${lock?'🔒':'📚'} ${x[1]} (${x[2]})
+</div>`;
+});
+c.innerHTML=html+"</div>";
+}
+
+if(tab=="note"){
+c.innerHTML=`<div class="card">
+<h3>Nhật ký</h3>
+<textarea rows="8" onchange="data.note=this.value;save()">${data.note||""}</textarea>
+</div>`;
+}
+}
+render();
+
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
